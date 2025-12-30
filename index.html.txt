@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣遊蕩犬分析</title>
+    <!-- 引入外部函式庫 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f4f4; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .author { text-align: center; color: #7f8c8d; margin-bottom: 20px; }
+        .intro { background: #eef2f3; padding: 15px; border-left: 5px solid #3498db; margin-bottom: 30px; }
+        .chart-container { margin: 40px 0; }
+        #map { height: 500px; border-radius: 8px; border: 1px solid #ddd; }
+        .analysis { background: #fff9db; padding: 15px; border-radius: 5px; margin-top: 10px; font-size: 0.95em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>台灣遊蕩犬分析</h1>
+    <div class="author">作者：陳亮瑜</div>
+
+    <div class="intro">
+        <h3>前言</h3>
+        <p>本網頁旨在呈現 113 年台灣各縣市遊蕩犬的分布現況，透過數據視覺化提升大眾對動保議題的關注。精確的數據分析對於政府投放結紮資源（TNVR）、優化收容空間及降低人犬衝突具備高度社會價值。本資料來源為農業部「動物保護資訊網」之調查結果 [1]，人口基數則參考內政部 112 年 12 月之統計資料 [2]。透過這些數據，我們能更客觀地審視城鄉差距對動保管理帶來的挑戰。</p>
+    </div>
+
+    <div class="chart-container">
+        <h2>113 年各縣市遊蕩犬估計數地圖</h2>
+        <div id="map"></div>
+        <div class="analysis">
+            <strong>關鍵數據分析：</strong>
+            根據 113 年調查，全國遊蕩犬總數估計為 141,584 隻 [2]。由地圖可見，熱點集中在南部與農業縣市。<strong>臺南市</strong>以 19,990 隻位居全國之冠，<strong>嘉義縣</strong> 16,944 隻緊隨其後 [1, 2]。相較之下，連江縣僅 26 隻為全台最低 [2]。
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <h2>各縣市每百人遊蕩犬數排序圖</h2>
+        <canvas id="barChart"></canvas>
+        <div class="analysis">
+            <strong>關鍵數據分析：</strong>
+            每百人遊蕩犬數反映了犬隻與人類生活的接觸密度。<strong>臺東縣</strong>以 4.04 比例最高，代表每百人就可能接觸到約 4 隻遊蕩犬 [2]。<strong>臺北市</strong>則以 0.08 比例最低 [1]。這顯示高度都市化地區與偏鄉地區在遊蕩犬管理壓力上有極大落差。
+        </div>
+    </div>
+</div>
+
+<script>
+    // 原始數據
+    const data = [
+        { name: "新北市", count: 9982, ratio: 0.25, lat: 24.91, lng: 121.67 },
+        { name: "臺北市", count: 1908, ratio: 0.08, lat: 25.03, lng: 121.56 },
+        { name: "臺中市", count: 8542, ratio: 0.30, lat: 24.23, lng: 120.94 },
+        { name: "臺南市", count: 19990, ratio: 1.07, lat: 23.14, lng: 120.24 },
+        { name: "高雄市", count: 10200, ratio: 0.37, lat: 22.99, lng: 120.66 },
+        { name: "桃園市", count: 7893, ratio: 0.34, lat: 24.86, lng: 121.21 },
+        { name: "宜蘭縣", count: 1630, ratio: 0.36, lat: 24.60, lng: 121.63 },
+        { name: "新竹縣", count: 2396, ratio: 0.41, lat: 24.70, lng: 121.12 },
+        { name: "苗栗縣", count: 7403, ratio: 1.38, lat: 24.53, lng: 120.90 },
+        { name: "彰化縣", count: 9313, ratio: 0.75, lat: 23.95, lng: 120.48 },
+        { name: "南投縣", count: 9644, ratio: 2.02, lat: 23.83, lng: 120.98 },
+        { name: "雲林縣", count: 4934, ratio: 0.75, lat: 23.70, lng: 120.38 },
+        { name: "嘉義縣", count: 16944, ratio: 3.50, lat: 23.45, lng: 120.55 },
+        { name: "屏東縣", count: 10024, ratio: 1.26, lat: 22.54, lng: 120.62 },
+        { name: "臺東縣", count: 8551, ratio: 4.04, lat: 22.98, lng: 121.05 },
+        { name: "花蓮縣", count: 6983, ratio: 2.20, lat: 23.75, lng: 121.35 },
+        { name: "澎湖縣", count: 520, ratio: 0.48, lat: 23.57, lng: 119.61 },
+        { name: "基隆市", count: 3112, ratio: 0.86, lat: 25.10, lng: 121.70 },
+        { name: "新竹市", count: 516, ratio: 0.11, lat: 24.80, lng: 120.93 },
+        { name: "嘉義市", count: 906, ratio: 0.34, lat: 23.47, lng: 120.44 },
+        { name: "金門縣", count: 167, ratio: 0.12, lat: 24.45, lng: 118.37 },
+        { name: "連江縣", count: 26, ratio: 0.19, lat: 26.15, lng: 119.93 }
+    ];
+
+    // 初始化地圖
+    const map = L.map('map').setView([23.7, 121.0], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    // 根據數量回傳顏色
+    function getColor(d) {
+        return d > 15000 ? '#bd0026' :
+               d > 8000  ? '#f03b20' :
+               d > 3000  ? '#feb24c' :
+                           '#ffeda0';
+    }
+
+    // 加入地圖標記
+    data.forEach(item => {
+        const marker = L.circleMarker([item.lat, item.lng], {
+            radius: Math.sqrt(item.count) * 0.5,
+            fillColor: getColor(item.count),
+            color: "#000",
+            weight: 1,
+            opacity: 1,
+            fillOpacity: 0.8
+        }).addTo(map);
+        marker.bindPopup(`<b>${item.name}</b><br>遊蕩犬估計數：${item.count.toLocaleString()}<br>每百人比例：${item.ratio}`);
+    });
+
+    // 初始化橫條圖 (依比例排序)
+    const sortedData = [...data].sort((a, b) => b.ratio - a.ratio);
+    const ctx = document.getElementById('barChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '113 年每百人遊蕩犬數',
+                data: sortedData.map(d => d.ratio),
+                backgroundColor: sortedData.map(d => getColor(d.count)),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            onClick: (evt, element) => {
+                if (element.length > 0) {
+                    const idx = element.index;
+                    const city = sortedData[idx];
+                    alert(`${city.name}\n遊蕩犬數：${city.count}\n每百人比例：${city.ratio}`);
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(context) {
+                            return '總量估計：' + sortedData[context.dataIndex].count;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
